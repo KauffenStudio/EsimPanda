@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { routing } from '@/i18n/routing';
-import { listActiveDestinations } from '@/lib/db/destinations';
+import { listDestinationsWithPlans } from '@/lib/db/destinations';
+import { isSoldOut } from '@/lib/plans/pricing-display';
 import { COMPARISON_LOCALES, listComparisonSlugs } from '@/lib/seo/comparisons';
 
 const host = process.env.NEXT_PUBLIC_SITE_URL || 'https://esimpanda.co';
@@ -24,32 +25,55 @@ function comparisonLanguagesFor(path: string): Record<string, string> {
   return languages;
 }
 
+// One <url> per locale version (not just the English one with alternates):
+// Bing — whose index feeds ChatGPT search — discovers and indexes far more
+// reliably from explicit <loc> entries than from hreflang alternates alone.
+function perLocale(
+  path: string,
+  locales: readonly string[],
+  languages: Record<string, string>,
+  opts: { changeFrequency: 'weekly' | 'monthly'; priority: number; lastModified: Date },
+): MetadataRoute.Sitemap {
+  return locales.map((locale) => ({
+    url: `${host}/${locale}${path}`,
+    lastModified: opts.lastModified,
+    changeFrequency: opts.changeFrequency,
+    priority: opts.priority,
+    alternates: { languages },
+  }));
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const destinations = await listActiveDestinations();
+  // Only destinations with a purchasable plan: empty pages are noindexed.
+  const destinations = (await listDestinationsWithPlans())
+    .filter(({ plans }) => plans.some((p) => !isSoldOut(p.data_gb)))
+    .map(({ destination }) => destination);
+  const now = new Date();
 
-  const destinationEntries: MetadataRoute.Sitemap = destinations.map((dest) => ({
-    url: `${host}/${routing.defaultLocale}/esim/${dest.slug}`,
-    lastModified: new Date(),
-    changeFrequency: 'weekly',
-    priority: 0.8,
-    alternates: { languages: languagesFor(`/esim/${dest.slug}`) },
-  }));
+  const staticPages = [
+    { path: '', priority: 1.0, changeFrequency: 'weekly' as const },
+    { path: '/browse', priority: 0.8, changeFrequency: 'weekly' as const },
+    { path: '/help', priority: 0.5, changeFrequency: 'monthly' as const },
+    { path: '/about', priority: 0.4, changeFrequency: 'monthly' as const },
+  ].flatMap(({ path, priority, changeFrequency }) =>
+    perLocale(path, routing.locales, languagesFor(path), { priority, changeFrequency, lastModified: now }),
+  );
 
-  const staticPages: MetadataRoute.Sitemap = ['', '/browse'].map((path) => ({
-    url: `${host}/${routing.defaultLocale}${path}`,
-    lastModified: new Date(),
-    changeFrequency: 'monthly',
-    priority: path === '' ? 1.0 : 0.7,
-    alternates: { languages: languagesFor(path) },
-  }));
+  const destinationEntries = destinations.flatMap((dest) =>
+    perLocale(`/esim/${dest.slug}`, routing.locales, languagesFor(`/esim/${dest.slug}`), {
+      priority: 0.8,
+      changeFrequency: 'weekly',
+      lastModified: now,
+    }),
+  );
 
-  const comparisonEntries: MetadataRoute.Sitemap = listComparisonSlugs().map((slug) => ({
-    url: `${host}/en/compare/${slug}`,
-    lastModified: new Date(),
-    changeFrequency: 'monthly',
-    priority: 0.7,
-    alternates: { languages: comparisonLanguagesFor(`/compare/${slug}`) },
-  }));
+  const comparisonEntries = listComparisonSlugs().flatMap((slug) =>
+    perLocale(`/compare/${slug}`, COMPARISON_LOCALES, comparisonLanguagesFor(`/compare/${slug}`), {
+      priority: 0.7,
+      changeFrequency: 'monthly',
+      lastModified: now,
+    }),
+  );
 
   return [...staticPages, ...destinationEntries, ...comparisonEntries];
 }

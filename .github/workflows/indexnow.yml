@@ -1,0 +1,26 @@
+name: IndexNow
+
+# Tell Bing (and the other IndexNow engines) about every page after each
+# production deploy and once a week, since prices change with the daily
+# catalog sync. ChatGPT search draws on Bing's index.
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'messages/**', 'public/**']
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Wait for the Vercel production deploy
+        if: github.event_name == 'push'
+        run: sleep 360
+      - name: Submit sitemap URLs to IndexNow
+        run: node scripts/indexnow-submit.mjs https://esimpanda.co

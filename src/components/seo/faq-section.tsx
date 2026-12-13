@@ -1,16 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { getFaqsForDestination } from '@/lib/seo/faq-templates';
+import type { FaqItem } from '@/lib/seo/faq-templates';
 import { buildFaqJsonLd } from '@/lib/seo/structured-data';
 import { JsonLd } from '@/components/seo/json-ld';
 
 interface FAQSectionProps {
-  countryName: string;
+  heading: string;
+  faqs: FaqItem[];
 }
 
-export function FAQSection({ countryName }: FAQSectionProps) {
-  const faqs = getFaqsForDestination(countryName);
+export function FAQSection({ heading, faqs }: FAQSectionProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   const toggle = (index: number) => {
@@ -20,7 +20,7 @@ export function FAQSection({ countryName }: FAQSectionProps) {
   return (
     <section>
       <JsonLd data={buildFaqJsonLd(faqs)} />
-      <h2 className="text-2xl font-bold mb-6 dark:text-gray-100">Frequently Asked Questions</h2>
+      <h2 className="text-2xl font-bold mb-6 dark:text-gray-100">{heading}</h2>
       <div className="divide-y divide-[#E5E5E5] dark:divide-border-dark">
         {faqs.map((faq, index) => {
           const isOpen = openIndex === index;

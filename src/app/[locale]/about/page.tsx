@@ -1,6 +1,7 @@
 import { setRequestLocale } from 'next-intl/server';
 import type { Metadata } from 'next';
-import { AboutSection } from '@/components/about/about-section';
+import { AboutSection, getAboutMeta } from '@/components/about/about-section';
+import { buildAlternates } from '@/lib/seo/meta-templates';
 
 export async function generateMetadata({
   params,
@@ -8,13 +9,8 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const isPt = locale === 'pt';
-  return {
-    title: isPt ? 'Sobre a eSIM Panda' : 'About eSIM Panda',
-    description: isPt
-      ? 'A eSIM Panda dá a viajantes dados móveis pré-pagos em mais de 100 destinos — sem roaming, preços justos e instalação em 2 minutos.'
-      : 'eSIM Panda gives travelers prepaid mobile data in 100+ destinations — no roaming, fair pricing, and setup in about 2 minutes.',
-  };
+  const { title, description } = getAboutMeta(locale);
+  return { title, description, alternates: buildAlternates(locale, '/about') };
 }
 
 export default async function AboutPage({

@@ -20,10 +20,19 @@ interface PlanCardProps {
   isMostPopular: boolean;
 }
 
-function formatDuration(days: number): string {
+// Localized plan duration ("30 days" / "30 dias" / "30 日間"). Intl handles
+// pluralization; the catalog only sells 30-day plans today.
+const DURATION_LOCALE: Record<string, string> = { zh: 'zh-CN', ja: 'ja-JP' };
+function formatDuration(days: number, locale: string): string {
   if (days === 1) return '24h';
-  if (days >= 90) return `${Math.floor(days / 30)} months`;
-  return `${days} days`;
+  const intlLocale = DURATION_LOCALE[locale] ?? locale;
+  const unit = days >= 90 ? 'month' : 'day';
+  const value = days >= 90 ? Math.floor(days / 30) : days;
+  try {
+    return new Intl.NumberFormat(intlLocale, { style: 'unit', unit, unitDisplay: 'long' }).format(value);
+  } catch {
+    return `${value} ${unit}s`;
+  }
 }
 
 export function PlanCard({
@@ -55,7 +64,7 @@ export function PlanCard({
   // openly contradicting each other on the page where the buyer decides.
   const originalPriceCents = withVat(getOriginalPrice(retail_price_cents, data_gb));
 
-  const planLabel = `${data_gb}GB · ${formatDuration(duration_days)}`;
+  const planLabel = `${data_gb}GB · ${formatDuration(duration_days, locale)}`;
   const soldOut = isSoldOut(data_gb);
   const hasDiscount = data_gb > 1 && !soldOut;
 
@@ -85,7 +94,7 @@ export function PlanCard({
             <span className="text-lg font-bold">{data_gb}GB</span>
             <span className="text-gray-400">&middot;</span>
             <span className="text-sm text-gray-600 dark:text-gray-400">
-              {formatDuration(duration_days)}
+              {formatDuration(duration_days, locale)}
             </span>
           </div>
           <div className="flex gap-1.5">

@@ -256,3 +256,53 @@ export async function getCatalog(): Promise<Catalog> {
     error: false,
   };
 }
+
+/**
+ * Every active destination with its purchasable catalog plans, in one batched
+ * read. Used by machine-readable surfaces (/llms.txt) that list the whole
+ * catalog; storefront pages keep using getCatalog / listPlansForDestination.
+ */
+export async function listDestinationsWithPlans(): Promise<
+  { destination: Destination; plans: Pick<Plan, 'data_gb' | 'retail_price_cents'>[] }[]
+> {
+  const supabase = catalogClient();
+  const { data: destinationRows, error } = await supabase
+    .from('destinations')
+    .select(DESTINATION_COLUMNS)
+    .eq('is_active', true)
+    .order('popularity_rank', { ascending: true });
+  if (error || !destinationRows) {
+    console.error('listDestinationsWithPlans destinations error:', error);
+    return [];
+  }
+  // PostgREST caps a response at 1000 rows and the full catalog is larger, so
+  // read plans in destination chunks (in parallel) instead of one query.
+  const ids = destinationRows.map((d) => d.id);
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += 40) chunks.push(ids.slice(i, i + 40));
+  const results = await Promise.all(
+    chunks.map((chunk) =>
+      supabase
+        .from('plans')
+        .select('destination_id, data_gb, retail_price_cents')
+        .in('destination_id', chunk)
+        .eq('is_active', true)
+        .eq('duration_days', CATALOG_PLAN_DURATION_DAYS)
+        .gt('data_gb', CATALOG_PLAN_MIN_DATA_GB),
+    ),
+  );
+  const plans = results.flatMap((r) => {
+    if (r.error) console.error('listDestinationsWithPlans plans error:', r.error);
+    return r.data ?? [];
+  });
+  const byDest = new Map<string, Pick<Plan, 'data_gb' | 'retail_price_cents'>[]>();
+  for (const p of plans ?? []) {
+    const arr = byDest.get(p.destination_id) ?? [];
+    arr.push({ data_gb: p.data_gb, retail_price_cents: p.retail_price_cents });
+    byDest.set(p.destination_id, arr);
+  }
+  return destinationRows.map((destination) => ({
+    destination,
+    plans: byDest.get(destination.id) ?? [],
+  }));
+}
