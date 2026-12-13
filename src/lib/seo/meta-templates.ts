@@ -138,29 +138,23 @@ export function buildBrowseMeta(locale: string): Metadata {
 }
 
 export function buildDestinationMeta(params: {
-  countryName: string;
+  title: string;
+  description: string;
   slug: string;
   locale: string;
-  startingPrice: string;
   imageUrl: string;
-  isRegional?: boolean;
 }): Metadata {
-  const { countryName, slug, locale, startingPrice, imageUrl, isRegional } = params;
-  const regionSuffix = isRegional ? ' — Multi-Country Coverage' : '';
-  // Plain title string so the root layout's "%s | eSIM Panda" template is
-  // appended exactly once (the previous version hard-coded the brand suffix,
-  // which would now duplicate it).
-  const title = `eSIM ${countryName}${regionSuffix} — Instant Data Plans`;
-  const description = isRegional
-    ? `Get an eSIM for ${countryName} with multi-country coverage. Plans from $${startingPrice}. No SIM swaps, instant activation. Perfect for travelers worldwide.`
-    : `Get an eSIM for ${countryName} in under 2 minutes. Plans from $${startingPrice}. No SIM swaps, instant activation. Perfect for travelers worldwide.`;
+  const { title, description, slug, locale, imageUrl } = params;
+  // Title/description come localized from lib/seo/destination-copy.ts. Plain
+  // title string so the root layout's "%s | eSIM Panda" template is appended
+  // exactly once.
   return {
     title,
     description,
     alternates: buildAlternates(locale, `/esim/${slug}`),
     openGraph: {
       title,
-      description: `Plans from $${startingPrice}. Instant activation.`,
+      description,
       url: `${SITE_URL}/${locale}/esim/${slug}`,
       images: imageUrl ? [imageUrl] : undefined,
       type: 'website',
