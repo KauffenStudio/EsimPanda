@@ -39,7 +39,7 @@ describe('POST /api/webhooks/stripe — buyer email forwarding', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(provisionEsim).toHaveBeenCalledWith('pi_with_receipt', 'buyer@example.com');
+    expect(provisionEsim).toHaveBeenCalledWith('pi_with_receipt', 'buyer@example.com', undefined);
   });
 
   it('falls back to the metadata email captured at create-intent', async () => {
@@ -47,16 +47,17 @@ describe('POST /api/webhooks/stripe — buyer email forwarding', () => {
       webhookRequest({
         id: 'pi_with_metadata',
         receipt_email: null,
-        metadata: { email: 'buyer@example.com' },
+        metadata: { email: 'buyer@example.com', locale: 'pt' },
       }),
     );
 
-    expect(provisionEsim).toHaveBeenCalledWith('pi_with_metadata', 'buyer@example.com');
+    // The checkout locale rides along so the thank-you email is in Portuguese.
+    expect(provisionEsim).toHaveBeenCalledWith('pi_with_metadata', 'buyer@example.com', 'pt');
   });
 
   it('passes undefined when Stripe has no address, leaving the server-side lookup to run', async () => {
     await POST(webhookRequest({ id: 'pi_no_email', receipt_email: null }));
 
-    expect(provisionEsim).toHaveBeenCalledWith('pi_no_email', undefined);
+    expect(provisionEsim).toHaveBeenCalledWith('pi_no_email', undefined, undefined);
   });
 });

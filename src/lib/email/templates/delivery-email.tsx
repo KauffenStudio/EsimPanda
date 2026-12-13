@@ -7,550 +7,330 @@ import {
   Img,
   Text,
   Button,
-  Hr,
+  Heading,
   Link,
   Preview,
   Row,
   Column,
 } from '@react-email/components';
+import { getDeliveryCopy, type EmailLocale } from '@/lib/email/delivery-copy';
 
+/**
+ * Purchase email: thanks the customer and delivers the eSIM in one message
+ * (QR code, one-tap install links, setup steps, manual codes, receipt, help).
+ * Rendered in the locale the customer bought in. Visual language follows the
+ * site: #2979FF accent, rounded cards, pill buttons, the waving panda mark.
+ */
 export interface DeliveryEmailProps {
+  locale: EmailLocale;
   orderId: string;
-  planName: string;
+  /** Localized destination name ("Japão", "日本"). */
   destination: string;
+  /** Flag emoji for country destinations, '' for regional plans. */
+  flag: string;
   dataGb: string;
   durationDays: string;
+  /** Partner network(s), already joined ("Vodafone e NOS"), or null. */
+  networks: string | null;
+  /** Localized generation label ("até 5G"), or null. */
+  generation: string | null;
   qrCodeDataUrl: string;
   smdpAddress: string;
   activationCode: string;
   iosLink?: string;
   androidLink?: string;
-  amountPaid: string;
-  currency: string;
+  /** Formatted amounts ("12,99 US$"). */
+  totalPaid: string;
   discount?: string;
-  vat?: string;
-  setupGuideUrl: string;
-  email: string;
-  referralCode?: string;
+  siteUrl: string;
 }
 
-const fontFamily = 'Plus Jakarta Sans, Arial, sans-serif';
-
-const codeBlock = {
-  fontFamily: 'monospace',
-  backgroundColor: '#F5F5F5',
-  padding: '12px',
-  borderRadius: '4px',
-  fontSize: '14px',
-  wordBreak: 'break-all' as const,
+const font = "'Outfit', 'Helvetica Neue', Helvetica, Arial, sans-serif";
+const C = {
+  bg: '#F3F6FB',
+  card: '#FFFFFF',
+  ink: '#0F172A',
+  body: '#334155',
+  muted: '#64748B',
+  line: '#E2E8F0',
+  accent: '#2979FF',
+  accentSoft: '#EAF2FF',
+  green: '#166534',
+  greenSoft: '#DCFCE7',
+  noteBg: '#FFF8EB',
+  noteInk: '#7A4B00',
+  codeBg: '#F1F5F9',
 };
 
-export function DeliveryEmail({
-  orderId,
-  planName,
-  destination,
-  dataGb,
-  durationDays,
-  qrCodeDataUrl,
-  smdpAddress,
-  activationCode,
-  iosLink,
-  androidLink,
-  amountPaid,
-  currency,
-  discount,
-  vat,
-  setupGuideUrl,
-  email,
-  referralCode,
-}: DeliveryEmailProps) {
+const card = {
+  backgroundColor: C.card,
+  border: `1px solid ${C.line}`,
+  borderRadius: '16px',
+  padding: '32px 36px',
+  marginBottom: '16px',
+};
+
+const h2 = { fontFamily: font, fontSize: '20px', lineHeight: '28px', fontWeight: 700, color: C.ink, margin: '0 0 16px' };
+const p = { fontFamily: font, fontSize: '15px', lineHeight: '24px', color: C.body, margin: '0' };
+const small = { fontFamily: font, fontSize: '13px', lineHeight: '20px', color: C.muted, margin: '0' };
+const label = {
+  fontFamily: font,
+  fontSize: '11px',
+  lineHeight: '16px',
+  letterSpacing: '0.08em',
+  textTransform: 'uppercase' as const,
+  color: C.muted,
+  margin: '16px 0 6px',
+};
+const code = {
+  fontFamily: "'SFMono-Regular', Menlo, Consolas, monospace",
+  fontSize: '14px',
+  lineHeight: '20px',
+  color: C.ink,
+  backgroundColor: C.codeBg,
+  borderRadius: '8px',
+  padding: '12px 14px',
+  margin: '0',
+  wordBreak: 'break-all' as const,
+};
+const pillPrimary = {
+  fontFamily: font,
+  backgroundColor: C.accent,
+  color: '#FFFFFF',
+  fontSize: '15px',
+  fontWeight: 600,
+  borderRadius: '999px',
+  padding: '14px 26px',
+  textDecoration: 'none',
+};
+const pillOutline = {
+  ...pillPrimary,
+  backgroundColor: '#FFFFFF',
+  color: C.accent,
+  border: `1.5px solid ${C.accent}`,
+  padding: '12.5px 24px',
+};
+
+export function DeliveryEmail(props: DeliveryEmailProps) {
+  const t = getDeliveryCopy(props.locale);
+  const {
+    locale, orderId, destination, flag, dataGb, durationDays, networks, generation,
+    qrCodeDataUrl, smdpAddress, activationCode, iosLink, androidLink, totalPaid, discount, siteUrl,
+  } = props;
+  const planLine = t.plan(dataGb, durationDays);
+
   return (
-    <Html>
-      <Head />
-      <Preview>Scan the QR code or tap to install your eSIM</Preview>
-      <Body style={{ backgroundColor: '#F6F9FC', margin: 0, padding: '40px 0', fontFamily }}>
-        <Container
-          style={{
-            maxWidth: '600px',
-            margin: '0 auto',
-            backgroundColor: '#FFFFFF',
-            borderRadius: '10px',
-            overflow: 'hidden',
-          }}
-        >
-          {/* Header bar */}
-          <Section
-            style={{
-              backgroundColor: '#2979FF',
-              height: '64px',
-              textAlign: 'center',
-              padding: '0 20px',
-            }}
-          >
-            <Text
-              style={{
-                color: '#FFFFFF',
-                fontSize: '22px',
-                fontWeight: 'bold',
-                fontFamily,
-                margin: 0,
-                lineHeight: '64px',
-              }}
-            >
-              eSIM Panda
-            </Text>
+    <Html lang={locale}>
+      <Head>
+        <meta name="color-scheme" content="light" />
+        <meta name="supported-color-schemes" content="light" />
+      </Head>
+      <Preview>{t.preview(destination)}</Preview>
+      <Body style={{ backgroundColor: C.bg, margin: 0, padding: '0 0 40px', fontFamily: font }}>
+        <Container style={{ maxWidth: '600px', margin: '0 auto', padding: '0 12px' }}>
+          {/* Brand */}
+          <Section style={{ padding: '28px 0 20px' }}>
+            <table role="presentation" align="center" cellPadding={0} cellSpacing={0}>
+              <tbody>
+                <tr>
+                  <td style={{ verticalAlign: 'middle' }}>
+                    <Img src={`${siteUrl}/email/panda-logo.png`} width="59" height="40" alt="" />
+                  </td>
+                  <td style={{ verticalAlign: 'middle', paddingLeft: '10px' }}>
+                    <Text style={{ fontFamily: font, fontSize: '21px', fontWeight: 700, color: C.ink, margin: 0 }}>
+                      eSIM Panda
+                    </Text>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </Section>
 
-          {/* Heading */}
-          <Section style={{ padding: '32px 40px 0' }}>
+          {/* Thank you */}
+          <Section style={card}>
             <Text
               style={{
-                fontSize: '24px',
-                fontWeight: 'bold',
-                textAlign: 'center',
-                color: '#1A1A1A',
-                fontFamily,
-                margin: 0,
+                display: 'inline-block',
+                fontFamily: font,
+                fontSize: '13px',
+                fontWeight: 600,
+                color: C.green,
+                backgroundColor: C.greenSoft,
+                borderRadius: '999px',
+                padding: '5px 12px',
+                margin: '0 0 18px',
               }}
             >
-              Your eSIM is Ready!
+              ✓ {t.paidBadge}
             </Text>
+            <Heading
+              as="h1"
+              style={{ fontFamily: font, fontSize: '28px', lineHeight: '36px', fontWeight: 700, color: C.ink, margin: '0 0 10px' }}
+            >
+              {t.title}
+            </Heading>
+            <Text style={{ ...p, fontSize: '16px', lineHeight: '26px' }}>{t.intro(destination)}</Text>
+
+            <Section
+              style={{ backgroundColor: C.accentSoft, borderRadius: '12px', padding: '18px 20px', margin: '24px 0 12px' }}
+            >
+              <Row>
+                <Column style={{ verticalAlign: 'top' }}>
+                  <Text style={{ fontFamily: font, fontSize: '18px', lineHeight: '26px', fontWeight: 700, color: C.ink, margin: 0 }}>
+                    {flag ? `${flag} ` : ''}
+                    {destination}
+                  </Text>
+                  <Text style={{ ...p, margin: '2px 0 0' }}>{planLine}</Text>
+                  {networks && <Text style={{ ...small, margin: '2px 0 0' }}>{t.network(networks, generation)}</Text>}
+                </Column>
+                <Column style={{ verticalAlign: 'top', textAlign: 'right', width: '160px' }}>
+                  <Text style={{ ...small, fontSize: '12px', margin: 0 }}>{t.orderLabel}</Text>
+                  <Text style={{ fontFamily: font, fontSize: '14px', fontWeight: 600, color: C.ink, margin: '2px 0 0' }}>
+                    {orderId}
+                  </Text>
+                </Column>
+              </Row>
+            </Section>
+            <Text style={small}>{t.validity}</Text>
           </Section>
 
-          {/* QR Code section */}
-          <Section style={{ padding: '24px 40px', textAlign: 'center' }}>
-            <Img
-              src={qrCodeDataUrl}
-              alt="eSIM activation QR code"
-              width={200}
-              height={200}
-              style={{ margin: '0 auto', padding: '16px' }}
-            />
+          {/* Install */}
+          <Section style={card}>
+            <Heading as="h2" style={h2}>
+              {t.installTitle}
+            </Heading>
+
+            {(iosLink || androidLink) && (
+              <Section style={{ textAlign: 'center', margin: '0 0 22px' }}>
+                {iosLink && (
+                  <Button href={iosLink} style={{ ...pillPrimary, margin: '0 4px 8px' }}>
+                    {t.installIos}
+                  </Button>
+                )}
+                {androidLink && (
+                  <Button href={androidLink} style={{ ...(iosLink ? pillOutline : pillPrimary), margin: '0 4px 8px' }}>
+                    {t.installAndroid}
+                  </Button>
+                )}
+              </Section>
+            )}
+
+            <Section style={{ textAlign: 'center' }}>
+              <table role="presentation" align="center" cellPadding={0} cellSpacing={0}>
+                <tbody>
+                  <tr>
+                    <td style={{ border: `1px solid ${C.line}`, borderRadius: '14px', padding: '12px', backgroundColor: '#FFFFFF' }}>
+                      <Img src={qrCodeDataUrl} width="184" height="184" alt="eSIM QR code" />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <Text style={{ ...small, maxWidth: '420px', margin: '14px auto 0' }}>{t.qrHint}</Text>
+            </Section>
+
+            <Heading as="h3" style={{ ...h2, fontSize: '16px', margin: '30px 0 12px' }}>
+              {t.stepsTitle}
+            </Heading>
+            {t.steps.map((step, i) => (
+              <table key={step.title} role="presentation" width="100%" cellPadding={0} cellSpacing={0} style={{ marginBottom: '14px' }}>
+                <tbody>
+                  <tr>
+                    <td style={{ width: '40px', verticalAlign: 'top' }}>
+                      <div
+                        style={{
+                          width: '28px',
+                          height: '28px',
+                          lineHeight: '28px',
+                          borderRadius: '999px',
+                          backgroundColor: C.accent,
+                          color: '#FFFFFF',
+                          fontFamily: font,
+                          fontSize: '14px',
+                          fontWeight: 700,
+                          textAlign: 'center',
+                        }}
+                      >
+                        {i + 1}
+                      </div>
+                    </td>
+                    <td style={{ verticalAlign: 'top' }}>
+                      <Text style={{ ...p, fontWeight: 600, color: C.ink }}>{step.title}</Text>
+                      <Text style={{ ...small, fontSize: '14px', lineHeight: '22px', margin: '2px 0 0' }}>{step.body}</Text>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            ))}
+
             <Text
               style={{
-                color: '#666666',
-                fontSize: '14px',
-                textAlign: 'center',
-                fontFamily,
+                ...small,
+                color: C.noteInk,
+                backgroundColor: C.noteBg,
+                borderRadius: '10px',
+                padding: '12px 14px',
                 margin: '8px 0 0',
               }}
             >
-              Reading on your phone? Tap the Install button below.
-              Otherwise: open Settings → Cellular → Add eSIM → Use QR Code,
-              then scan this QR.
+              {t.carrierNote}
             </Text>
+
+            <Heading as="h3" style={{ ...h2, fontSize: '16px', margin: '28px 0 6px' }}>
+              {t.manualTitle}
+            </Heading>
+            <Text style={small}>{t.manualBody}</Text>
+            <Text style={label}>{t.smdpLabel}</Text>
+            <Text style={code}>{smdpAddress}</Text>
+            <Text style={label}>{t.codeLabel}</Text>
+            <Text style={code}>{activationCode}</Text>
           </Section>
 
-          {/* Install links */}
-          {(iosLink || androidLink) && (
-            <Section style={{ padding: '0 40px 16px', textAlign: 'center' }}>
-              {iosLink && (
-                <Button
-                  href={iosLink}
-                  style={{
-                    backgroundColor: '#2979FF',
-                    color: '#FFFFFF',
-                    fontFamily,
-                    fontSize: '14px',
-                    fontWeight: 'bold',
-                    height: '44px',
-                    lineHeight: '44px',
-                    borderRadius: '6px',
-                    padding: '0 24px',
-                    textDecoration: 'none',
-                    display: 'inline-block',
-                    marginRight: androidLink ? '8px' : '0',
-                  }}
-                >
-                  Install on iPhone
-                </Button>
-              )}
-              {androidLink && (
-                <Button
-                  href={androidLink}
-                  style={{
-                    backgroundColor: '#2979FF',
-                    color: '#FFFFFF',
-                    fontFamily,
-                    fontSize: '14px',
-                    fontWeight: 'bold',
-                    height: '44px',
-                    lineHeight: '44px',
-                    borderRadius: '6px',
-                    padding: '0 24px',
-                    textDecoration: 'none',
-                    display: 'inline-block',
-                  }}
-                >
-                  Install on Android
-                </Button>
-              )}
-            </Section>
-          )}
-
-          {/* Divider */}
-          <Hr style={{ borderColor: '#E5E5E5', margin: '24px 40px' }} />
-
-          {/* Quick setup — high-impact UX notice. Customers who skip this end
-              up in support tickets ("eSIM installed but no internet"). Two
-              things must be communicated: (1) Data Roaming must be ON for the
-              new line, (2) the carrier name on iOS is Orange France even when
-              they're in another country — that's expected, not a mistake. */}
-          <Section style={{ padding: '0 40px', margin: '0 0 24px' }}>
-            <div
-              style={{
-                background: '#FFF8E1',
-                border: '1px solid #F5C16C',
-                borderRadius: '8px',
-                padding: '16px 18px',
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: '15px',
-                  fontWeight: 'bold',
-                  color: '#7A4F00',
-                  fontFamily,
-                  margin: '0 0 10px',
-                }}
-              >
-                Quick setup (read this!)
-              </Text>
-              <Text style={{ fontSize: '14px', color: '#1A1A1A', fontFamily, margin: '0 0 8px', lineHeight: '1.55' }}>
-                <b>1. Install the eSIM</b> — tap the install button above, or scan the QR from{' '}
-                <i>Settings → Cellular → Add eSIM → Use QR Code</i>.
-              </Text>
-              <Text style={{ fontSize: '14px', color: '#1A1A1A', fontFamily, margin: '0 0 8px', lineHeight: '1.55' }}>
-                <b>2. Turn ON Data Roaming for the new line.</b> Go to{' '}
-                <i>Settings → Cellular</i>, tap the newly added line (it will be labelled{' '}
-                <b>Orange France</b> — that is normal), and switch on <b>Data Roaming</b>. Without
-                this, the eSIM installs but has no internet.
-              </Text>
-              <Text style={{ fontSize: '14px', color: '#1A1A1A', fontFamily, margin: '0 0 8px', lineHeight: '1.55' }}>
-                <b>3. You&apos;re done.</b> When you arrive at {destination}, the data plan you
-                bought activates automatically.
-              </Text>
-              <Text style={{ fontSize: '13px', color: '#7A4F00', fontFamily, margin: '12px 0 0', lineHeight: '1.5' }}>
-                Why does it say <b>Orange France</b>? That is the anchor carrier — every travel
-                eSIM works like this. Your data is billed from your eSIM Panda plan, not from
-                Orange. There are no surprise roaming charges.
-              </Text>
-            </div>
+          {/* Receipt */}
+          <Section style={card}>
+            <Heading as="h2" style={h2}>
+              {t.receiptTitle}
+            </Heading>
+            <ReceiptRow label={t.orderLabel} value={orderId} />
+            <ReceiptRow label={t.receiptDestination} value={destination} />
+            <ReceiptRow label={t.receiptPlan} value={planLine} />
+            {discount && <ReceiptRow label={t.receiptDiscount} value={`−${discount}`} />}
+            <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} style={{ borderTop: `1px solid ${C.line}`, marginTop: '10px' }}>
+              <tbody>
+                <tr>
+                  <td style={{ paddingTop: '14px' }}>
+                    <Text style={{ ...p, fontWeight: 700, color: C.ink, fontSize: '16px' }}>{t.receiptTotal}</Text>
+                  </td>
+                  <td style={{ paddingTop: '14px', textAlign: 'right' }}>
+                    <Text style={{ ...p, fontWeight: 700, color: C.ink, fontSize: '16px' }}>{totalPaid}</Text>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <Text style={{ ...small, marginTop: '14px' }}>{t.receiptNote}</Text>
           </Section>
 
-          {/* Manual codes section */}
-          <Section style={{ padding: '0 40px' }}>
-            <Text
-              style={{
-                fontSize: '16px',
-                fontWeight: 'bold',
-                color: '#1A1A1A',
-                fontFamily,
-                margin: '0 0 8px',
-              }}
-            >
-              Manual Setup
-            </Text>
-            <Text
-              style={{
-                fontSize: '14px',
-                color: '#666666',
-                fontFamily,
-                margin: '0 0 16px',
-              }}
-            >
-              If the QR code does not work, enter these details manually in your phone settings
-            </Text>
-
-            <Text
-              style={{
-                fontSize: '12px',
-                color: '#999999',
-                fontFamily,
-                margin: '0 0 4px',
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px',
-              }}
-            >
-              SM-DP+ Address
-            </Text>
-            <Text style={codeBlock}>{smdpAddress}</Text>
-
-            <Text
-              style={{
-                fontSize: '12px',
-                color: '#999999',
-                fontFamily,
-                margin: '16px 0 4px',
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px',
-              }}
-            >
-              Activation Code
-            </Text>
-            <Text style={codeBlock}>{activationCode}</Text>
-          </Section>
-
-          {/* Divider */}
-          <Hr style={{ borderColor: '#E5E5E5', margin: '24px 40px' }} />
-
-          {/* Order receipt section */}
-          <Section style={{ padding: '0 40px' }}>
-            <Text
-              style={{
-                fontSize: '16px',
-                fontWeight: 'bold',
-                color: '#1A1A1A',
-                fontFamily,
-                margin: '0 0 16px',
-              }}
-            >
-              Order Receipt
-            </Text>
-
-            <Row>
-              <Column style={{ width: '50%' }}>
-                <Text style={{ fontSize: '14px', color: '#666666', fontFamily, margin: '4px 0' }}>
-                  Order
-                </Text>
-              </Column>
-              <Column style={{ width: '50%' }}>
-                <Text
-                  style={{
-                    fontSize: '14px',
-                    color: '#1A1A1A',
-                    fontFamily,
-                    margin: '4px 0',
-                    textAlign: 'right',
-                  }}
-                >
-                  {orderId}
-                </Text>
-              </Column>
-            </Row>
-
-            <Row>
-              <Column style={{ width: '50%' }}>
-                <Text style={{ fontSize: '14px', color: '#666666', fontFamily, margin: '4px 0' }}>
-                  Plan
-                </Text>
-              </Column>
-              <Column style={{ width: '50%' }}>
-                <Text
-                  style={{
-                    fontSize: '14px',
-                    color: '#1A1A1A',
-                    fontFamily,
-                    margin: '4px 0',
-                    textAlign: 'right',
-                  }}
-                >
-                  {planName}
-                </Text>
-              </Column>
-            </Row>
-
-            <Row>
-              <Column style={{ width: '50%' }}>
-                <Text style={{ fontSize: '14px', color: '#666666', fontFamily, margin: '4px 0' }}>
-                  Destination
-                </Text>
-              </Column>
-              <Column style={{ width: '50%' }}>
-                <Text
-                  style={{
-                    fontSize: '14px',
-                    color: '#1A1A1A',
-                    fontFamily,
-                    margin: '4px 0',
-                    textAlign: 'right',
-                  }}
-                >
-                  {destination}
-                </Text>
-              </Column>
-            </Row>
-
-            <Row>
-              <Column style={{ width: '50%' }}>
-                <Text style={{ fontSize: '14px', color: '#666666', fontFamily, margin: '4px 0' }}>
-                  Data
-                </Text>
-              </Column>
-              <Column style={{ width: '50%' }}>
-                <Text
-                  style={{
-                    fontSize: '14px',
-                    color: '#1A1A1A',
-                    fontFamily,
-                    margin: '4px 0',
-                    textAlign: 'right',
-                  }}
-                >
-                  {dataGb} GB / {durationDays} days
-                </Text>
-              </Column>
-            </Row>
-
-            <Hr style={{ borderColor: '#F0F0F0', margin: '8px 0' }} />
-
-            <Row>
-              <Column style={{ width: '50%' }}>
-                <Text style={{ fontSize: '14px', color: '#666666', fontFamily, margin: '4px 0' }}>
-                  Subtotal
-                </Text>
-              </Column>
-              <Column style={{ width: '50%' }}>
-                <Text
-                  style={{
-                    fontSize: '14px',
-                    color: '#1A1A1A',
-                    fontFamily,
-                    margin: '4px 0',
-                    textAlign: 'right',
-                  }}
-                >
-                  {currency} {amountPaid}
-                </Text>
-              </Column>
-            </Row>
-
-            {discount && (
-              <Row>
-                <Column style={{ width: '50%' }}>
-                  <Text
-                    style={{ fontSize: '14px', color: '#666666', fontFamily, margin: '4px 0' }}
-                  >
-                    Discount
-                  </Text>
-                </Column>
-                <Column style={{ width: '50%' }}>
-                  <Text
-                    style={{
-                      fontSize: '14px',
-                      color: '#2979FF',
-                      fontFamily,
-                      margin: '4px 0',
-                      textAlign: 'right',
-                    }}
-                  >
-                    -{currency} {discount}
-                  </Text>
-                </Column>
-              </Row>
-            )}
-
-            {vat && (
-              <Row>
-                <Column style={{ width: '50%' }}>
-                  <Text
-                    style={{ fontSize: '14px', color: '#666666', fontFamily, margin: '4px 0' }}
-                  >
-                    VAT
-                  </Text>
-                </Column>
-                <Column style={{ width: '50%' }}>
-                  <Text
-                    style={{
-                      fontSize: '14px',
-                      color: '#1A1A1A',
-                      fontFamily,
-                      margin: '4px 0',
-                      textAlign: 'right',
-                    }}
-                  >
-                    {currency} {vat}
-                  </Text>
-                </Column>
-              </Row>
-            )}
-
-            <Hr style={{ borderColor: '#F0F0F0', margin: '8px 0' }} />
-
-            <Row>
-              <Column style={{ width: '50%' }}>
-                <Text
-                  style={{
-                    fontSize: '16px',
-                    fontWeight: 'bold',
-                    color: '#1A1A1A',
-                    fontFamily,
-                    margin: '4px 0',
-                  }}
-                >
-                  Total
-                </Text>
-              </Column>
-              <Column style={{ width: '50%' }}>
-                <Text
-                  style={{
-                    fontSize: '16px',
-                    fontWeight: 'bold',
-                    color: '#1A1A1A',
-                    fontFamily,
-                    margin: '4px 0',
-                    textAlign: 'right',
-                  }}
-                >
-                  {currency} {amountPaid}
-                </Text>
-              </Column>
-            </Row>
-          </Section>
-
-          {/* Setup guide button */}
-          <Section style={{ padding: '24px 40px', textAlign: 'center' }}>
-            <Button
-              href={setupGuideUrl}
-              style={{
-                backgroundColor: '#2979FF',
-                color: '#FFFFFF',
-                fontFamily,
-                fontSize: '14px',
-                fontWeight: 'bold',
-                height: '44px',
-                lineHeight: '44px',
-                borderRadius: '6px',
-                padding: '0 32px',
-                textDecoration: 'none',
-                display: 'inline-block',
-              }}
-            >
-              View Setup Guide
+          {/* Help */}
+          <Section style={{ ...card, backgroundColor: C.accentSoft, border: 'none', textAlign: 'center' }}>
+            <Heading as="h2" style={{ ...h2, margin: '0 0 6px' }}>
+              {t.helpTitle}
+            </Heading>
+            <Text style={{ ...p, margin: '0 0 18px' }}>{t.helpBody}</Text>
+            <Button href="https://wa.me/351928380478" style={{ ...pillPrimary, margin: '0 4px 8px' }}>
+              {t.helpWhatsapp}
+            </Button>
+            <Button href={`${siteUrl}/${locale}/help`} style={{ ...pillOutline, margin: '0 4px 8px' }}>
+              {t.helpCenter}
             </Button>
           </Section>
 
-          {/* Divider */}
-          <Hr style={{ borderColor: '#E5E5E5', margin: '0 40px' }} />
-
-          {/* Referral footer */}
-          <Section style={{ padding: '20px 40px', textAlign: 'center' }}>
-            <Link
-              href={referralCode ? `https://esimpanda.co/r/${referralCode}` : 'https://esimpanda.co'}
-              style={{
-                fontSize: '14px',
-                color: '#666666',
-                fontFamily,
-                textDecoration: 'none',
-              }}
-            >
-              {referralCode
-                ? 'Share with a friend — you both get a free 1GB plan!'
-                : 'Know someone traveling? Share eSIM Panda'}
-            </Link>
-          </Section>
-
-          {/* Legal footer */}
-          <Section style={{ padding: '0 40px 24px', textAlign: 'center' }}>
-            <Text
-              style={{
-                fontSize: '12px',
-                color: '#999999',
-                fontFamily,
-                margin: 0,
-              }}
-            >
-              eSIM Panda
+          {/* Footer */}
+          <Section style={{ textAlign: 'center', padding: '8px 24px 0' }}>
+            <Text style={{ ...small, fontSize: '12px' }}>{t.footerWhy}</Text>
+            <Text style={{ ...small, fontSize: '12px', margin: '6px 0 0' }}>
+              {t.footerCompany} ·{' '}
+              <Link href={`${siteUrl}/${locale}`} style={{ color: C.muted, textDecoration: 'underline' }}>
+                esimpanda.co
+              </Link>
             </Text>
           </Section>
         </Container>
@@ -559,4 +339,19 @@ export function DeliveryEmail({
   );
 }
 
-export default DeliveryEmail;
+function ReceiptRow({ label: l, value }: { label: string; value: string }) {
+  return (
+    <table role="presentation" width="100%" cellPadding={0} cellSpacing={0}>
+      <tbody>
+        <tr>
+          <td style={{ padding: '6px 0' }}>
+            <Text style={{ ...p, color: C.muted }}>{l}</Text>
+          </td>
+          <td style={{ padding: '6px 0', textAlign: 'right' }}>
+            <Text style={{ ...p, color: C.ink }}>{value}</Text>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  );
+}

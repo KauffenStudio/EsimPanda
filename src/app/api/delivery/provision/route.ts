@@ -19,6 +19,7 @@ export async function POST(request: Request) {
     const { payment_intent_id, email } = parsed.data;
 
     // In real mode, verify the payment intent actually succeeded
+    let locale: string | undefined;
     if (!isMockMode()) {
       try {
         const { getStripeServer } = await import('@/lib/stripe/server');
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
             { status: 400 }
           );
         }
+        locale = paymentIntent.metadata?.locale || undefined;
       } catch {
         return NextResponse.json(
           { error: 'Failed to verify payment' },
@@ -39,7 +41,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const result = await provisionEsim(payment_intent_id, email);
+    const result = await provisionEsim(payment_intent_id, email, locale);
     return NextResponse.json(result);
   } catch (error) {
     console.error('provision error:', error);
