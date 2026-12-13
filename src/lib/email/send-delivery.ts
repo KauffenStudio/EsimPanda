@@ -3,6 +3,41 @@ import { Resend } from 'resend';
 import { render } from '@react-email/render';
 import QRCode from 'qrcode';
 import { DeliveryEmail } from './templates/delivery-email';
+import { getDeliveryCopy, toEmailLocale, type EmailLocale } from './delivery-copy';
+import { localizedDestinationName } from '@/lib/i18n/destination-name';
+import { getDestinationNetwork } from '@/data/destination-networks';
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://esimpanda.co';
+
+const INTL_LOCALE: Record<EmailLocale, string> = {
+  en: 'en-US',
+  pt: 'pt-PT',
+  es: 'es-ES',
+  fr: 'fr-FR',
+  zh: 'zh-CN',
+  ja: 'ja-JP',
+};
+
+/** "12.99" + "usd" → "$12.99" / "12,99 US$" / "US$12.99" for the locale. */
+export function formatMoney(amount: string, currency: string, locale: EmailLocale): string {
+  const value = Number(amount);
+  const code = (currency || 'USD').toUpperCase();
+  if (!Number.isFinite(value)) return `${code} ${amount}`;
+  try {
+    return new Intl.NumberFormat(INTL_LOCALE[locale], { style: 'currency', currency: code }).format(value);
+  } catch {
+    return `${code} ${value.toFixed(2)}`;
+  }
+}
+
+function flagFor(isoCode: string): string {
+  if (!/^[A-Za-z]{2}$/.test(isoCode)) return '';
+  return isoCode
+    .toUpperCase()
+    .split('')
+    .map((c) => String.fromCodePoint(127397 + c.charCodeAt(0)))
+    .join('');
+}
 
 // Lazy-initialize to avoid constructor error when RESEND_API_KEY is not set (e.g. in tests/mock mode)
 let _resend: Resend | null = null;
@@ -28,6 +63,12 @@ export interface SendDeliveryEmailParams {
   currency: string;
   discount?: string;
   vat?: string;
+  /** Storefront locale the customer bought in (en/pt/es/fr/zh/ja). Defaults to en. */
+  locale?: string;
+  /** destinations.iso_code — enables the localized name, flag and network line. */
+  destinationIso?: string;
+  /** Coupon discount applied to the order, in cents. */
+  discountCents?: number;
 }
 
 export interface SendDeliveryEmailResult {
@@ -63,16 +104,11 @@ export async function sendDeliveryEmail(
     return { ok: true, id: 'mock_email_id' };
   }
 
-  // TODO: PLACEHOLDER -- /en/setup page does not exist yet. This URL will become
-  // a real route in a future phase. For now, the email itself contains all
-  // setup instructions inline (manual codes section), so a dead link here
-  // is acceptable.
-  const setupGuideUrl = `https://esimpanda.co/en/setup?order=${params.orderId}`;
-
   // Diagnostic logging — captured by Vercel runtime logs so we can see exactly
   // what reached this function and what Resend returned. Sanitize the API key
   // (just confirm whether it's set + its prefix) and never log the actual key.
   const apiKey = process.env.RESEND_API_KEY ?? '';
+  const locale = toEmailLocale(params.locale);
   console.log('[send-delivery] start', {
     to: params.to,
     apiKeyPrefix: apiKey ? apiKey.slice(0, 5) + '...' : 'EMPTY',
@@ -80,30 +116,45 @@ export async function sendDeliveryEmail(
     smdpAddressLength: params.smdpAddress.length,
     activationCodeLength: params.activationCode.length,
     destination: params.destination,
+    locale,
   });
+
+  const t = getDeliveryCopy(locale);
+  const iso = params.destinationIso ?? '';
+  const destination = iso
+    ? localizedDestinationName(iso, params.destination, locale)
+    : params.destination;
+  const network = iso ? getDestinationNetwork(iso) : null;
+  const generation = network
+    ? { '5G': t.gen5g, LTE: t.genLte, '3G': t.gen3g }[network.generation]
+    : null;
+  const networks = network
+    ? new Intl.ListFormat(INTL_LOCALE[locale], { style: 'long', type: 'conjunction' }).format(network.networks)
+    : null;
 
   // Use createElement explicitly. Calling `DeliveryEmail({...})` returns the
   // component's inner JSX tree (a render result), whereas Resend's @react-email
   // pipeline expects a React Element with the component reference attached so
-  // it can do server-side rendering. The previous form (`react: Component({...})`)
-  // could silently fail under certain conditions.
+  // it can do server-side rendering.
   const emailElement = createElement(DeliveryEmail, {
+    locale,
     orderId: params.orderId,
-    planName: params.planName,
-    destination: params.destination,
+    destination,
+    flag: flagFor(iso),
     dataGb: params.dataGb,
     durationDays: params.durationDays,
+    networks,
+    generation,
     qrCodeDataUrl,
     smdpAddress: params.smdpAddress,
     activationCode: params.activationCode,
     iosLink: params.iosLink,
     androidLink: params.androidLink,
-    amountPaid: params.amountPaid,
-    currency: params.currency,
-    discount: params.discount,
-    vat: params.vat,
-    setupGuideUrl,
-    email: params.to,
+    totalPaid: formatMoney(params.amountPaid, params.currency, locale),
+    discount: params.discountCents
+      ? formatMoney((params.discountCents / 100).toFixed(2), params.currency, locale)
+      : undefined,
+    siteUrl: SITE_URL,
   });
 
   // Pre-render the React Email component to HTML *here*, then send `html` to
@@ -126,7 +177,7 @@ export async function sendDeliveryEmail(
       from: 'eSIM Panda <noreply@esimpanda.co>',
       replyTo: 'geral@kauffen.com',
       to: params.to,
-      subject: `Your eSIM for ${params.destination} is ready!`,
+      subject: t.subject(destination),
       html,
       attachments: [
         {

@@ -13,6 +13,8 @@ export const createIntentRequestSchema = z.object({
   // Selected currency for the currency-aware coupon minimum-order gate.
   // Without this field zod strips it from the parsed body (Pitfall 6).
   currency: z.enum(['USD', 'EUR', 'GBP', 'BRL', 'JPY', 'CNY']).optional(),
+  // Storefront locale, so the purchase email uses the buyer's language.
+  locale: z.string().max(5).optional(),
 });
 
 export const createIntentResponseSchema = z.object({

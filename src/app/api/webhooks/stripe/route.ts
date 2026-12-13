@@ -57,7 +57,11 @@ export async function POST(request: Request) {
         // Passing it here is what lets the webhook — which normally wins the
         // provisioning claim against the browser's success page — send the
         // delivery email itself instead of provisioning silently.
-        await provisionEsim(paymentIntent.id, emailFromPaymentIntent(paymentIntent) || undefined);
+        await provisionEsim(
+          paymentIntent.id,
+          emailFromPaymentIntent(paymentIntent) || undefined,
+          paymentIntent.metadata?.locale || undefined,
+        );
         break;
       }
       case 'payment_intent.payment_failed': {
