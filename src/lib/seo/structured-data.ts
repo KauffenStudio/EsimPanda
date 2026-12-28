@@ -34,7 +34,7 @@ export function buildOrganizationJsonLd() {
       {
         '@type': 'ContactPoint',
         contactType: 'customer support',
-        email: 'geral@kauffen.com',
+        email: 'novageracao2021@gmail.com',
         url: `${SITE_URL}/en/help`,
       },
       {

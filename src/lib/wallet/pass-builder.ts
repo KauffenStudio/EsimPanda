@@ -135,7 +135,7 @@ export async function buildEsimPass(input: BuildPassInput): Promise<Buffer> {
     {
       key: 'support',
       label: 'Support',
-      value: 'geral@kauffen.com',
+      value: 'novageracao2021@gmail.com',
     },
   );
 

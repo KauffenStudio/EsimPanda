@@ -42,8 +42,8 @@ export function TermsPT() {
           Pode utilizar o Serviço como convidado em compras pontuais ou criar uma conta. É responsável
           pela confidencialidade das suas credenciais e por toda a atividade efetuada na sua conta.
           Notifique-nos de imediato para{' '}
-          <a href="mailto:geral@kauffen.com" className="text-accent hover:underline">
-            geral@kauffen.com
+          <a href="mailto:novageracao2021@gmail.com" className="text-accent hover:underline">
+            novageracao2021@gmail.com
           </a>{' '}
           caso suspeite de acesso não autorizado.
         </p>
@@ -200,8 +200,8 @@ export function TermsPT() {
         <h2 className="text-xl font-semibold mt-6 mb-3">14. Contacto</h2>
         <p>
           Para qualquer questão sobre estes Termos, contacte-nos para:{' '}
-          <a href="mailto:geral@kauffen.com" className="text-accent hover:underline">
-            geral@kauffen.com
+          <a href="mailto:novageracao2021@gmail.com" className="text-accent hover:underline">
+            novageracao2021@gmail.com
           </a>
           .
         </p>

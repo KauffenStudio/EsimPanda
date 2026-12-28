@@ -61,7 +61,7 @@ eSIM Panda is not affiliated with the "Panda eSIM" iOS app by Starway Informatio
 - Top-ups: extra data is added to the same eSIM, no new QR code
 - Refunds: full refund if the eSIM has not been activated
 - Payment: secure card checkout via Stripe
-- Support: email geral@kauffen.com · WhatsApp +351 928 380 478 · ${SITE}/en/help
+- Support: email novageracao2021@gmail.com · WhatsApp +351 928 380 478 · ${SITE}/en/help
 - Company: built and operated by Kauffen Studio, Portugal
 
 ## Most popular destinations

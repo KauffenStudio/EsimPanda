@@ -26,7 +26,7 @@ export function PrivacyEN() {
         <ul className="list-disc pl-6 mt-2 space-y-1">
           <li>Kauffen Studio (sole proprietorship)</li>
           <li>Established in Portugal</li>
-          <li>Contact: <a href="mailto:geral@kauffen.com" className="text-accent hover:underline">geral@kauffen.com</a></li>
+          <li>Contact: <a href="mailto:novageracao2021@gmail.com" className="text-accent hover:underline">novageracao2021@gmail.com</a></li>
         </ul>
         <p className="mt-3">
           You can contact us at any time using the email above for any privacy-related question or request.
@@ -185,8 +185,8 @@ export function PrivacyEN() {
         </ul>
         <p className="mt-3">
           To exercise any of these rights, email us at{' '}
-          <a href="mailto:geral@kauffen.com" className="text-accent hover:underline">
-            geral@kauffen.com
+          <a href="mailto:novageracao2021@gmail.com" className="text-accent hover:underline">
+            novageracao2021@gmail.com
           </a>
           . We will respond within 30 days.
         </p>
@@ -224,8 +224,8 @@ export function PrivacyEN() {
         <h2 className="text-xl font-semibold mt-6 mb-3">12. Contact</h2>
         <p>
           For any privacy-related question or to exercise your rights, contact us at:{' '}
-          <a href="mailto:geral@kauffen.com" className="text-accent hover:underline">
-            geral@kauffen.com
+          <a href="mailto:novageracao2021@gmail.com" className="text-accent hover:underline">
+            novageracao2021@gmail.com
           </a>
           .
         </p>

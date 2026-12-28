@@ -23,14 +23,14 @@ export async function sendAccountDeletedEmail(params: {
     '',
     'Your personal data has been erased. Past orders are kept in anonymised form for tax-law retention.',
     '',
-    'If you did NOT request this deletion, contact us immediately at geral@kauffen.com.',
+    'If you did NOT request this deletion, contact us immediately at novageracao2021@gmail.com.',
     '',
     '— eSIM Panda',
   ].join('\n');
 
   const { data, error } = await getResend().emails.send({
     from: 'eSIM Panda <noreply@esimpanda.co>',
-    replyTo: 'geral@kauffen.com',
+    replyTo: 'novageracao2021@gmail.com',
     to: params.to,
     subject: 'Your eSIM Panda account has been deleted',
     text,
