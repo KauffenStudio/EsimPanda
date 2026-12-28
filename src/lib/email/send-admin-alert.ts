@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { orderNotifyRecipients } from './send-order-notification';
 
 let _resend: Resend | null = null;
 function getResend(): Resend {
@@ -8,7 +9,8 @@ function getResend(): Resend {
   return _resend;
 }
 
-const ADMIN_EMAIL = 'geral@kauffen.com';
+// Same recipients as the "new sale" email (ORDER_NOTIFY_EMAIL in Vercel), so
+// operational alerts reach the owner's working inbox.
 
 export interface DeliveryFailureAlertParams {
   orderId: string;
@@ -51,7 +53,7 @@ export async function sendDeliveryFailureAlert(
   try {
     await getResend().emails.send({
       from: 'eSIM Panda Alerts <noreply@esimpanda.co>',
-      to: ADMIN_EMAIL,
+      to: orderNotifyRecipients(),
       subject,
       html,
     });

@@ -22,6 +22,8 @@ export interface OrderRow {
   currency: string;
   coupon_code: string | null;
   discount_cents: number;
+  /** Country-level only (migration 20260826120000_live_activity). */
+  buyer_country?: string | null;
   status: string;
   esim_iccid: string | null;
   esim_status: string | null;

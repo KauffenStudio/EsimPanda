@@ -6,6 +6,7 @@ import { createProvider } from '@/lib/esim/provider';
 import { toWholesaleIso } from '@/lib/esim/destination-iso';
 import { sendDeliveryEmail } from '@/lib/email/send-delivery';
 import { sendDeliveryFailureAlert } from '@/lib/email/send-admin-alert';
+import { sendOrderNotification } from '@/lib/email/send-order-notification';
 import { sendOutOfStockEmail } from '@/lib/email/send-out-of-stock';
 import { refundChargeForOutOfStock } from './refund';
 import { IS_MOCK } from '@/lib/config/mode';
@@ -50,7 +51,13 @@ function generateOrderId(paymentIntentId: string): string {
   return 'ORD-' + paymentIntentId.slice(-8).toUpperCase();
 }
 
-export async function provisionEsim(paymentIntentId: string, email?: string): Promise<ProvisionResult> {
+export async function provisionEsim(
+  paymentIntentId: string,
+  email?: string,
+  // Storefront locale the buyer checked out in (PaymentIntent metadata.locale);
+  // the thank-you/delivery email is written in it.
+  locale?: string,
+): Promise<ProvisionResult> {
   // Idempotency: return cached result
   const existing = provisioningState.get(paymentIntentId);
   if (
@@ -83,6 +90,10 @@ export async function provisionEsim(paymentIntentId: string, email?: string): Pr
     durationDays: string;
     orderEmail: string;
     amountPaid: string;
+    currency: string;
+    couponCode: string | null;
+    discountCents: number;
+    buyerCountry: string | null;
   } | null = null;
 
   if (!IS_MOCK) {
@@ -159,6 +170,10 @@ export async function provisionEsim(paymentIntentId: string, email?: string): Pr
           durationDays: String(claimed.plans.duration_days),
           orderEmail: storedEmail,
           amountPaid: (claimed.amount_paid_cents / 100).toFixed(2),
+          currency: claimed.currency || 'USD',
+          couponCode: claimed.coupon_code ?? null,
+          discountCents: claimed.discount_cents ?? 0,
+          buyerCountry: claimed.buyer_country ?? null,
         };
         email = email || storedEmail;
       }
@@ -284,6 +299,7 @@ export async function provisionEsim(paymentIntentId: string, email?: string): Pr
         emailPresent: !!email,
         emailLength: email?.length ?? 0,
       });
+      let customerEmailed = false;
       if (email) {
         const destination = orderData?.destination || 'Your destination';
         let failureReason: string | null = null;
@@ -302,10 +318,15 @@ export async function provisionEsim(paymentIntentId: string, email?: string): Pr
             androidLink: deliveryData.android_activation_link,
             amountPaid: orderData?.amountPaid || '-',
             currency: 'USD',
+            locale,
+            destinationIso: orderData?.destinationIso,
+            discountCents: orderData?.discountCents || undefined,
           });
           console.log('[provision] sendDeliveryEmail returned', sendResult);
           if (!sendResult.ok) {
             failureReason = sendResult.error;
+          } else {
+            customerEmailed = true;
           }
         } catch (emailError) {
           const msg = emailError instanceof Error ? emailError.message : String(emailError);
@@ -326,6 +347,27 @@ export async function provisionEsim(paymentIntentId: string, email?: string): Pr
         }
       } else {
         console.warn('[provision] skipping email send — no email available');
+      }
+
+      // Tell the shop owner about the sale. Awaited (serverless functions can
+      // be frozen once the response is sent) but never throws.
+      if (!IS_MOCK && orderData) {
+        await sendOrderNotification({
+          orderId,
+          paymentIntentId,
+          destination: orderData.destination,
+          destinationIso: orderData.destinationIso,
+          dataGb: orderData.dataGb,
+          durationDays: orderData.durationDays,
+          amountPaid: orderData.amountPaid,
+          currency: 'USD',
+          customerEmail: email,
+          buyerCountry: orderData.buyerCountry,
+          couponCode: orderData.couponCode,
+          discountCents: orderData.discountCents,
+          locale,
+          customerEmailed: customerEmailed,
+        });
       }
 
       return result;

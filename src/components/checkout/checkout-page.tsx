@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
+import { useLocale } from 'next-intl';
 import { Elements, useElements } from '@stripe/react-stripe-js';
 import { getStripe, STRIPE_MOCK_MODE } from '@/lib/stripe/client';
 import { stripeAppearance } from '@/lib/stripe/config';
@@ -56,6 +57,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMAIL_SYNC_DEBOUNCE_MS = 600;
 
 export function CheckoutPage({ plan, couponFromUrl }: CheckoutPageProps) {
+  const locale = useLocale();
   const {
     client_secret,
     email,
@@ -106,7 +108,7 @@ export function CheckoutPage({ plan, couponFromUrl }: CheckoutPageProps) {
         const res = await fetch('/api/checkout/create-intent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ plan_id: plan.id, email: '' }),
+          body: JSON.stringify({ plan_id: plan.id, email: '', locale }),
         });
         const data = await res.json();
 

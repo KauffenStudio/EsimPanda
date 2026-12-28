@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { localeFromPath, toEmailLocale } from '@/lib/email/delivery-copy';
 import { mockCreateIntent } from '@/lib/mock-data/checkout';
 import { createIntentRequestSchema } from '@/lib/checkout/schemas';
 import { calculatePrice } from '@/lib/checkout/pricing';
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { plan_id, email, coupon_code, currency } = parsed.data;
+    const { plan_id, email, coupon_code, currency, locale } = parsed.data;
 
     // Every customer was billed 23% Portuguese VAT regardless of where they were,
     // because the tax country was hardcoded to 'PT'. A traveller in the UK or the
@@ -57,6 +58,9 @@ export async function POST(request: Request) {
       metadata: {
         plan_id,
         email: email || '',
+        // Storefront locale (/pt/checkout → 'pt'), so the thank-you/delivery
+        // email is written in the language the customer bought in.
+        locale: locale ? toEmailLocale(locale) : localeFromPath(request.headers.get('referer')),
         coupon_code: coupon_code || '',
         discount_cents: String(pricing.discount_cents),
       },
