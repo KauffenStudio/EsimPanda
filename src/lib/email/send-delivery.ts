@@ -175,7 +175,7 @@ export async function sendDeliveryEmail(
   try {
     response = await getResend().emails.send({
       from: 'eSIM Panda <noreply@esimpanda.co>',
-      replyTo: 'geral@kauffen.com',
+      replyTo: 'novageracao2021@gmail.com',
       to: params.to,
       subject: t.subject(destination),
       html,

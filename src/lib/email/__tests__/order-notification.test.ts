@@ -59,7 +59,7 @@ describe('orderNotifyRecipients', () => {
 
   it('falls back to the shop inbox when unset', () => {
     process.env.ORDER_NOTIFY_EMAIL = '';
-    expect(orderNotifyRecipients()).toEqual(['geral@kauffen.com']);
+    expect(orderNotifyRecipients()).toEqual(['novageracao2021@gmail.com']);
   });
 });
 

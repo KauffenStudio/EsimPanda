@@ -294,10 +294,10 @@ export function AboutSection({ locale }: { locale: string }) {
         <h2 className="text-xl md:text-2xl font-bold tracking-tight">{c.contactHeading}</h2>
         <p className="mt-2 text-gray-600 dark:text-gray-400">{c.contact}</p>
         <a
-          href="mailto:geral@kauffen.com"
+          href="mailto:novageracao2021@gmail.com"
           className="mt-4 inline-block font-semibold text-accent hover:underline"
         >
-          geral@kauffen.com
+          novageracao2021@gmail.com
         </a>
         <div className="mt-2">
           <Link href={`/${locale}/help`} className="text-sm text-gray-500 dark:text-gray-400 hover:underline">

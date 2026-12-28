@@ -26,7 +26,7 @@ export function PrivacyPT() {
         <ul className="list-disc pl-6 mt-2 space-y-1">
           <li>Kauffen Studio (empresário em nome individual)</li>
           <li>Estabelecido em Portugal</li>
-          <li>Contacto: <a href="mailto:geral@kauffen.com" className="text-accent hover:underline">geral@kauffen.com</a></li>
+          <li>Contacto: <a href="mailto:novageracao2021@gmail.com" className="text-accent hover:underline">novageracao2021@gmail.com</a></li>
         </ul>
         <p className="mt-3">
           Pode contactar-nos a qualquer momento através do email acima para qualquer questão ou pedido
@@ -193,8 +193,8 @@ export function PrivacyPT() {
         </ul>
         <p className="mt-3">
           Para exercer qualquer destes direitos, contacte-nos para{' '}
-          <a href="mailto:geral@kauffen.com" className="text-accent hover:underline">
-            geral@kauffen.com
+          <a href="mailto:novageracao2021@gmail.com" className="text-accent hover:underline">
+            novageracao2021@gmail.com
           </a>
           . Responderemos no prazo máximo de 30 dias.
         </p>
@@ -234,8 +234,8 @@ export function PrivacyPT() {
         <h2 className="text-xl font-semibold mt-6 mb-3">12. Contacto</h2>
         <p>
           Para qualquer questão sobre privacidade ou para exercer os seus direitos, contacte-nos para:{' '}
-          <a href="mailto:geral@kauffen.com" className="text-accent hover:underline">
-            geral@kauffen.com
+          <a href="mailto:novageracao2021@gmail.com" className="text-accent hover:underline">
+            novageracao2021@gmail.com
           </a>
           .
         </p>

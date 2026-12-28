@@ -9,9 +9,9 @@ function getResend(): Resend {
 }
 
 /**
- * Who gets the "new sale" email. Set ORDER_NOTIFY_EMAIL in Vercel (comma-
- * separated for several people). The address lives in the environment, not in
- * this public repository.
+ * Who gets the "new sale" and failure-alert emails. Defaults to the public
+ * support inbox; set ORDER_NOTIFY_EMAIL in Vercel (comma-separated) to send
+ * them somewhere else as well/instead.
  */
 export function orderNotifyRecipients(): string[] {
   const raw = process.env.ORDER_NOTIFY_EMAIL ?? '';
@@ -19,7 +19,7 @@ export function orderNotifyRecipients(): string[] {
     .split(',')
     .map((s) => s.trim())
     .filter((s) => /.+@.+\..+/.test(s));
-  return list.length ? list : ['geral@kauffen.com'];
+  return list.length ? list : ['novageracao2021@gmail.com'];
 }
 
 export interface OrderNotificationParams {

@@ -43,8 +43,8 @@ export function TermsEN() {
           You may use the Service as a guest for individual purchases or create an account. You are
           responsible for keeping your login credentials confidential and for all activity under your
           account. Notify us immediately at{' '}
-          <a href="mailto:geral@kauffen.com" className="text-accent hover:underline">
-            geral@kauffen.com
+          <a href="mailto:novageracao2021@gmail.com" className="text-accent hover:underline">
+            novageracao2021@gmail.com
           </a>{' '}
           if you suspect unauthorised access.
         </p>
@@ -197,8 +197,8 @@ export function TermsEN() {
         <h2 className="text-xl font-semibold mt-6 mb-3">14. Contact</h2>
         <p>
           For any question about these Terms, contact us at:{' '}
-          <a href="mailto:geral@kauffen.com" className="text-accent hover:underline">
-            geral@kauffen.com
+          <a href="mailto:novageracao2021@gmail.com" className="text-accent hover:underline">
+            novageracao2021@gmail.com
           </a>
           .
         </p>

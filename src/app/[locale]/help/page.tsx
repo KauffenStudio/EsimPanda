@@ -52,7 +52,7 @@ export default async function HelpPage({
           <p className="text-base font-normal leading-relaxed">{t('contactBody')}</p>
           <p>
             <a
-              href="mailto:geral@kauffen.com"
+              href="mailto:novageracao2021@gmail.com"
               className="text-accent hover:underline py-2 inline-block"
             >
               {t('contactCta')}
